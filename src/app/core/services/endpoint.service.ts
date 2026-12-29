@@ -16,4 +16,24 @@ export class EndpointService {
 
     return `${apiUrl}/api/v2/${alias}`;
   }
+
+  // Streaming fetch requests bypass Angular's HTTP interceptors.
+  postEventStream(url: string, payload: unknown, signal: AbortSignal): Promise<Response> {
+    const headers = new Headers({
+      Accept: 'text/event-stream',
+      'Content-Type': 'application/json',
+    });
+    const options: RequestInit = { method: 'POST', headers, body: JSON.stringify(payload), signal };
+
+    if (environment.localDebug) {
+      if (!PlatformHelper.usesApiKey || !PlatformHelper.isPlatformApiUrl(url)) {
+        throw new Error('Expected a streaming endpoint on the configured API server.');
+      }
+      headers.set('ApiKey', environment.apiKey.trim());
+      options.credentials = 'omit';
+      options.redirect = 'error';
+    }
+
+    return fetch(url, options);
+  }
 }

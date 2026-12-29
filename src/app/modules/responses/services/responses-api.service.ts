@@ -2,7 +2,6 @@ import { HttpClient, HttpErrorResponse, HttpHeaders } from '@angular/common/http
 import { Injectable } from '@angular/core';
 import { Observable, throwError } from 'rxjs';
 import { catchError } from 'rxjs/operators';
-import { environment } from '../../../../environments/environment';
 
 import { EndpointService } from '../../../core/services/endpoint.service';
 import { ResponsesRequest, ResponsesResponse, ResponsesStreamEvent } from '../models/responses.models';
@@ -44,29 +43,10 @@ export class ResponsesApiService {
   }
 
   private get requestHeaders(): HttpHeaders {
-    let headers = new HttpHeaders({
+    return new HttpHeaders({
       Accept: 'application/json',
       'Content-Type': 'application/json',
     });
-
-    if (environment.bauth) {
-      headers = headers.set('Authorization', `Basic ${btoa(environment.bauth)}`);
-    }
-
-    return headers;
-  }
-
-  private get streamingRequestHeaders(): Record<string, string> {
-    const headers: Record<string, string> = {
-      Accept: 'text/event-stream',
-      'Content-Type': 'application/json',
-    };
-
-    if (environment.bauth) {
-      headers['Authorization'] = `Basic ${btoa(environment.bauth)}`;
-    }
-
-    return headers;
   }
 
   private handleError(error: HttpErrorResponse): Observable<never> {
@@ -94,12 +74,7 @@ export class ResponsesApiService {
     observer: { next: (value: ResponsesStreamEvent) => void; error: (error: Error) => void; complete: () => void },
     signal: AbortSignal
   ): Promise<void> {
-    const response = await fetch(this.responsesUrl, {
-      method: 'POST',
-      headers: this.streamingRequestHeaders,
-      body: JSON.stringify(payload),
-      signal,
-    });
+    const response = await this.endpointService.postEventStream(this.responsesUrl, payload, signal);
 
     if (!response.ok) {
       throw await this.buildFetchError(response);
