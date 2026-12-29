@@ -1,6 +1,5 @@
 import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
-import { environment } from '../../../../environments/environment';
 
 import { EndpointService } from '../../../core/services/endpoint.service';
 import {
@@ -67,30 +66,12 @@ export class ChatApiService {
     return `${this.endpointService.baseUrl}/chat/completions`;
   }
 
-  private get streamingRequestHeaders(): Record<string, string> {
-    const headers: Record<string, string> = {
-      Accept: 'text/event-stream',
-      'Content-Type': 'application/json',
-    };
-
-    if (environment.bauth) {
-      headers['Authorization'] = `Basic ${btoa(environment.bauth)}`;
-    }
-
-    return headers;
-  }
-
   private async consumeEventStream(
     payload: ChatCompletionsRequest,
     observer: { next: (value: ChatCompletionStreamEvent) => void; error: (error: Error) => void; complete: () => void },
     signal: AbortSignal
   ): Promise<void> {
-    const response = await fetch(this.completionsUrl, {
-      method: 'POST',
-      headers: this.streamingRequestHeaders,
-      body: JSON.stringify(payload),
-      signal,
-    });
+    const response = await this.endpointService.postEventStream(this.completionsUrl, payload, signal);
 
     if (!response.ok) {
       throw await this.buildFetchError(response);

@@ -11,9 +11,7 @@ import { BrowserAnimationsModule } from '@angular/platform-browser/animations';
 import {
   MefDevAuthInterceptor,
   PlatformHelper,
-  UiProfileViewModel,
 } from '@natec/mef-dev-platform-connector';
-import { catchError, map } from 'rxjs';
 import { environment } from '../environments/environment';
 
 import { AppRoutingModule } from './app-routing.module';
@@ -46,27 +44,15 @@ import { PluginSidebarComponent } from './container/plugin-sidebar/plugin-sideba
 export class AppModule {}
 
 function loadPluginData() {
-  const http = inject(HttpClient);
+  if (!environment.localDebug) {
+    return PlatformHelper.loadPlatformOptions();
+  }
 
-  return PlatformHelper.loadPlatformOptions().pipe(
-    map((data: UiProfileViewModel) => {
-      console.warn('Platform data loaded');
-      return data;
-    }),
-    catchError((err) => {
-      console.warn('Platform data not detected');
-      if (environment.production) {
-        throw err;
-      }
-      return PlatformHelper.setOptions({
-        httpClient: http as any,
-        alias: (environment as any).alias ?? 'ai',
-        apiUrl: (environment as any).apiUrl ?? 'https://sandbox.mef.dev',
-        pluginName: 'ai-llm-ui',
-        headers: {
-          Authorization: `Basic ${btoa((environment as any).bauth)}`,
-        },
-      });
-    }),
-  );
+  return PlatformHelper.setOptions({
+    httpClient: inject(HttpClient),
+    alias: environment.alias,
+    apiUrl: environment.apiUrl,
+    pluginName: 'ai-llm-ui',
+    apiKey: environment.apiKey.trim(),
+  });
 }

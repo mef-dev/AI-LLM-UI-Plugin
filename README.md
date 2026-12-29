@@ -159,25 +159,22 @@ src/app
 
 The app is separated into feature modules so each page can keep its own components, models, and services.
 
-## Local Development
+## Debug locally with a namespace ApiKey
 
-Install dependencies:
+1. In the namespace where `ai-llm-ui` is installed, create a development ApiKey with the permissions needed for the AI endpoints. Add `http://localhost:4200` to its **Sources**. The scheme, hostname and port must match the browser origin exactly. If you change the port, update **Sources** too.
+2. Install the locked dependencies and create your local configuration once.
 
-```bash
-npm install
-```
+   ```bash
+   npm ci
+   cp src/environments/environment.local.example.ts src/environments/environment.local.ts
+   ```
 
-Start the local development server:
+3. In `src/environments/environment.local.ts`, set `alias` to the namespace, `apiUrl` to its API origin (for example, `https://stage-api.mef.dev`) and `apiKey` to the raw token. Leave `localDebug` enabled. Git ignores this file.
+4. Run `npm run start:local` and open [http://localhost:4200](http://localhost:4200).
 
-```bash
-npm start
-```
+In DevTools, check that the request to `/api/v2/plugins/<alias>/ai-llm-ui/ui-profile` succeeds. Connector 17.6.0 adds the `ApiKey` header to Angular HTTP requests to the configured API. Chat and Responses use streaming `fetch` requests and apply the same API restriction. If access is denied, check the namespace, key permissions and allowed origin.
 
-Open:
-
-```text
-http://localhost:4200
-```
+The development bundle exposes the key to the browser. Keep it local and never share the bundle, commit the token or paste it into a URL. Only the `local` configuration selects the ignored file. The default configuration and production build use the platform session.
 
 ## Build
 
@@ -205,29 +202,6 @@ Current plugin routes include:
 - Embeddings
 - LLM / Models
 - Vector
-
-## Configuration
-
-Runtime backend connection values are configured in:
-
-```text
-src/environments/environment.ts
-```
-
-Before committing or publishing this project publicly, do not store real credentials in this file.
-Use empty values, local-only configuration, or a secure runtime configuration method.
-
-Example:
-
-```ts
-export const environment = {
-  production: false,
-  version: PLUGIN_VERSION.version,
-  alias: 'ai',
-  apiUrl: 'https://stage-api.mef.dev',
-  bauth: ''
-};
-```
 
 ## Publish To MEF.DEV
 
